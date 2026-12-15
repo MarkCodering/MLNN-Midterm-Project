@@ -1,0 +1,33 @@
+# Python environments and generated files
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+
+# Tool caches and coverage reports
+.cache/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# Jupyter notebook checkpoints
+.ipynb_checkpoints/
+
+# Downloaded datasets and generated competition submissions
+/data/
+/submission.parquet
+
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+
+# macOS metadata
+.DS_Store
+._*
