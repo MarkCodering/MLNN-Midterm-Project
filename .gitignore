@@ -31,3 +31,14 @@ htmlcov/
 # macOS metadata
 .DS_Store
 ._*
+
+# LaTeX build artefacts for the report (report/main.pdf is not ignored)
+/report/*.aux
+/report/*.log
+/report/*.out
+/report/*.toc
+/report/*.bbl
+/report/*.blg
+/report/*.fls
+/report/*.fdb_latexmk
+/report/*.synctex.gz
