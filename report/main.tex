@@ -83,7 +83,7 @@ The list below collects every box. Set \texttt{\textbackslash reviewfalse} in \t
 
 \begin{abstract}
 \begin{aidraft}
-We attribute short essay-style passages to the one of eighteen large language models (LLMs) that wrote them, using the Kaggle \emph{Name That LLM} data~\cite{kaggle2026namethatllm} and only classical machine learning. The task is hard for two reasons. Several models come from the same family and write very similarly. And the test prompts are never seen in training, so a classifier that learns topics does not generalise. Our method, Prompt-Centred Kernel Assignment (\pcka{}), uses the fact that every prompt was answered once by every model. It first recovers prompt groups by clustering on topic words. It then subtracts each group's mean from several feature views (word, character and topic-free ``skeleton'' n-grams, \ResNStyle{} stylometric features, and the scores of four classifiers trained on an external pool of about 478k labelled passages). A multi-view kernel ridge classifier is trained on the centred kernels. Finally, each prompt group's passages are matched to models one-to-one with the Hungarian algorithm. Under prompt-grouped five-fold cross-validation, \pcka{} reaches a balanced accuracy of \ResEMean{}~$\pm$~\ResEStd{}, against \ResBMean{} for a TF-IDF + linear SVM baseline and \ResChance{} for chance. Most remaining errors are confusions between models of the same family.
+We attribute short essay-style passages to the one of eighteen large language models (LLMs) that wrote them, using the Kaggle \emph{Name That LLM} data~\cite{kaggle2026namethatllm} and only classical machine learning. The task is hard for two reasons. Several models come from the same family and write very similarly. And the test prompts are never seen in training, so a classifier that learns topics does not generalise. Our method, Prompt-Centred Kernel Assignment (\pcka{}), uses the fact that every prompt was answered once by every model. It first recovers prompt groups by clustering on topic words. It then subtracts each group's mean from several feature views (word, character and topic-free ``skeleton'' n-grams, \ResNStyle{} stylometric features, and the scores of four classifiers trained on an external pool of about 478k labelled passages). A multi-view kernel ridge classifier is trained on the centred kernels. Finally, each prompt group's passages are matched to models one-to-one with the Hungarian algorithm. Under prompt-grouped five-fold cross-validation, \pcka{} reaches a balanced accuracy of \ResEMean{}~$\pm$~\ResEStd{}, against \ResBMean{} for a TF-IDF + linear SVM baseline and \ResChance{} for chance. Most remaining errors are confusions within a model family (e.g.\ Gemini 3.7 vs.\ 3.8 Flash), plus one cross-family cluster: \texttt{claude-fable-5} with the two GLM models.
 \end{aidraft}
 \end{abstract}
 
@@ -229,18 +229,21 @@ About 150 passages per class are too few to learn fine stylistic differences, so
 
 The pool models never see a \texttt{train.csv} label. Their scores on \texttt{train.csv} are therefore (approximately; see Section~\ref{sec:limitations}) out-of-sample, so a second-level model can learn from them without leakage~\cite{wolpert1992stacked}.
 
+Table~\ref{tab:poolmodels} (bottom) shows why the pool matters. With a plain argmax, and without ever seeing \texttt{train.csv}, the \texttt{word} model alone reaches about twice the balanced accuracy of the in-domain TF-IDF baseline (row B in Table~\ref{tab:ablation}). The topic-free \texttt{skel} and \texttt{trees} models are weaker on their own. They are kept because they make different errors, which the stacker can exploit.
+
 \begin{table}[htbp]
   \centering
   \caption{Pool models. ``Alone'' gives each model's balanced accuracy on all of \texttt{train.csv}, with an independent argmax and with one-model-per-prompt assignment using the \emph{true} prompt ids (an upper bound for the assignment step).}
   \label{tab:poolmodels}
+  \small
   \begin{tabular}{llll}
     \toprule
     Name & Features & Rows per model & Classifier \\
     \midrule
     \texttt{word}  & word 1--2-grams + punctuation & all (478k in total) & \texttt{LinearSVC} \\
-    \texttt{lex}   & word 1--2 + char 2--5-grams   & 3{,}500 & \texttt{LinearSVC} \\
-    \texttt{skel}  & skeleton 1--4-grams           & 12{,}000 & \texttt{LinearSVC} \\
-    \texttt{trees} & \ResNStyle{} stylometric features & 12{,}000 & gradient-boosted trees \\
+    \texttt{lex}   & word 1--2 + char 2--5-grams   & 3{,}500 (63{,}000 in total) & \texttt{LinearSVC} \\
+    \texttt{skel}  & skeleton 1--4-grams           & $\le$12{,}000 (208{,}728 in total) & \texttt{LinearSVC} \\
+    \texttt{trees} & \ResNStyle{} stylometric features & same rows as \texttt{skel} & gradient-boosted trees \\
     \bottomrule
   \end{tabular}
 
@@ -257,7 +260,9 @@ The pool models never see a \texttt{train.csv} label. Their scores on \texttt{tr
 \subsection{Recovering prompt groups}
 \label{sec:recovery}
 
-Test prompt ids are unknown, so we recover them. Passages are represented by TF-IDF over words without English stop words, so content words dominate. We then build an average-linkage dendrogram on cosine distances. Walking down from the root, a subtree becomes one group as soon as it has at most 18 members and was merged at a distance of at most 0.9. On all \ResNPrompts{} training prompts this gives \ResNClusters{} clusters with purity \ResPurity{} (the share of passages whose cluster's majority prompt is their own).
+Test prompt ids are unknown, so we recover them. Passages are represented by TF-IDF over words without English stop words, so content words dominate. We then build an average-linkage dendrogram on cosine distances. Walking down from the root, a subtree becomes one group as soon as it has at most 18 members and was merged at a distance of at most 0.9. On all \ResNPrompts{} training prompts this gives \ResNClusters{} clusters with purity \ResPurity{} (the share of passages whose cluster's majority prompt is their own). The clusters are therefore almost never \emph{mixed}, but some prompts are \emph{split} into two or more clusters. A split panel is still valid for assignment (each piece has at most one passage per model). It just gives the assignment less to work with.
+
+\review{Why is a split cluster harmless for correctness but costly for accuracy, while a mixed cluster would be harmful? Would you rather tune \texttt{max\_dist} to give fewer, possibly mixed clusters, or keep it as it is?}
 
 \subsection{Prompt-centring}
 \label{sec:centring}
@@ -409,11 +414,11 @@ Each step helps. Assignment alone (B$\to$C) improves the baseline without any ne
   \end{minipage}
 \end{table}
 
-\paragraph{Development history.} Table~\ref{tab:history} lists results recorded during development that the final notebook does \emph{not} reproduce. They come from the project's experiment log, for variants that were later removed or changed. They are included to document the search, not as claims.
+\paragraph{Development history.} Table~\ref{tab:history} lists results from the project's experiment log. The final notebook reproduces rows D and E exactly (0.490 and 0.707). The other variants were later removed or changed. They are included to document the search, not as claims. The earlier ``starter'' baseline included stylometric features, so it is not the same model as row B.
 
 \begin{table}[htbp]
   \centering
-  \caption{Experiment log (prompt-grouped 5-fold CV, earlier code versions; \emph{not reproduced} by the submitted notebook).}
+  \caption{Experiment log (prompt-grouped 5-fold CV). Only the two rows marked as reproduced are produced by the submitted notebook. The others come from earlier code versions.}
   \label{tab:history}
   \begin{tabularx}{\linewidth}{Xc}
     \toprule
@@ -421,14 +426,14 @@ Each step helps. Assignment alone (B$\to$C) improves the baseline without any ne
     \midrule
     TF-IDF + \texttt{LinearSVC} with stylometric features (starter style) & 0.367 \\
     Tree-based stacking on SVM scores & 0.346--0.359 \\
-    \pcka{} (prompt recovery + centred multi-view kernel ridge + Hungarian), no pool & 0.490 \\
-    \pcka{} + four pool models (equivalent to row E; full run about 23 min) & 0.707 \\
+    \pcka{} without pool (reproduced exactly as row D) & 0.490 \\
+    \pcka{} + four pool models (reproduced exactly as row E) & 0.707 \\
     \quad + pairwise same-prompt similarity term in an iterated assignment & 0.728 \\
     \bottomrule
   \end{tabularx}
 \end{table}
 
-\review{Table~\ref{tab:history} comes from my notes of earlier runs. Check each row against your own records and delete any row you cannot vouch for. If row E in Table~\ref{tab:ablation} differs from the 0.707 here, explain why (e.g.\ a different pool version or a changed sampling seed). The 0.728 variant is \emph{not} in the notebook: either add it back or keep it clearly labelled as unreproduced.}
+\review{Table~\ref{tab:history} comes from my notes of earlier runs. Check each row against your own records and delete any row you cannot vouch for. The 0.728 variant is \emph{not} in the notebook: either add it back or keep it clearly labelled as unreproduced.}
 
 % =====================================================================================
 \section{Discussion}
@@ -441,10 +446,10 @@ The two ideas that use the structure of the data, prompt-centring and assignment
 
 \paragraph{Error analysis.}
 \begin{aidraft}
-The confusion matrix (Figure~\ref{fig:confusion}) is close to block-diagonal by family, and the most frequent confusions (Table~\ref{tab:confusions}) are almost all \emph{within} a family. The hardest group in development was \texttt{claude-fable-5} with the two GLM models, which stayed near 0.40--0.52 recall even in a dedicated three-class model. Also hard were the Gemini flash trio and the GPT-5.6 trio. These models are probably close relatives, such as checkpoints or size variants of one base model, and their surface style differs very little.
+Prompt-centring and the pool lift every model above its baseline recall (Figure~\ref{fig:recall}). The errors that remain are concentrated in a few pairs (Table~\ref{tab:confusions}). Most are \emph{within} a family: \texttt{gemini-3.7-flash} and \texttt{gemini-3.8-flash} are mistaken for each other about a quarter of the time, as are \texttt{glm-5.3} and \texttt{glm-5.3-flash}, and \texttt{gpt-5.6-sol} with \texttt{gpt-5.6-terra}. These are probably close relatives (versions or size variants of one base model) whose surface style differs very little. The one clear \emph{cross}-family cluster is \texttt{claude-fable-5} with the two GLM models. These three are the hardest classes, each with a recall of about 0.36--0.42, and in development they stayed near this level even in a dedicated three-class model. From the data alone we cannot tell why. Possible explanations include shared training data (e.g.\ one model trained on the other's outputs) or a similar post-training style.
 \end{aidraft}
 
-\review{Check every claim in this paragraph against Figure~\ref{fig:confusion} and Table~\ref{tab:confusions} from \emph{your} run. Rewrite it using the actual confusions. The statement about Fable/GLM comes from development notes; keep it only if your run shows the same.}
+\review{Check every claim in this paragraph against Figure~\ref{fig:confusion} and Table~\ref{tab:confusions}, then rewrite it. The cross-family Fable/GLM cluster is the most interesting finding of the error analysis. Can you find (and cite) any public information on these models that would explain it? If not, say clearly that it is an open question.}
 
 \paragraph{What did not work.} The experiment log records several dead ends:
 \begin{itemize}[nosep]
@@ -466,7 +471,7 @@ At equal pool size, character n-grams added only about 1.4 points over word n-gr
   \item \textbf{Pool independence.} The pool contains no competition prompts by design. However, its weights $w$, which we use for sampling, were computed partly with a classifier trained on the official 2{,}699 rows. Our pool models therefore depend weakly on \texttt{train.csv} labels, and the stacker's inputs are not strictly out-of-sample.
   \item \textbf{Transductive assumption.} Centring and assignment assume that the test set contains (nearly) complete prompt panels and that prompt groups can be recovered. If the hidden test set had only a few passages per prompt, most passages would fall back to the un-centred classifier.
   \item \textbf{Classical features only.} By design we use no neural representations. The forum reports public neural notebooks at around 0.73, so the constraint has a cost.
-  \item \textbf{Cost.} The full notebook takes roughly half an hour on a laptop, most of it training the pool models.
+  \item \textbf{Cost.} The full notebook takes about 31 minutes on a laptop, of which about 29 are spent training the pool models.
 \end{itemize}
 
 \review{The 0.73 figure for neural notebooks comes from the competition forum: find the post, cite it properly or remove the sentence. Also check the run time stated here against your own run (Appendix~\ref{app:repro}).}
@@ -481,7 +486,7 @@ Model attribution can be misused, for example to accuse a student or a writer of
 \label{sec:conclusion}
 
 \begin{aidraft}
-Using only classical machine learning, we attributed passages to one of 18 LLMs with a prompt-grouped cross-validated balanced accuracy of \ResEMean{}, against \ResBMean{} for a TF-IDF + SVM baseline. The key ideas were to remove the shared topic of a prompt by centring kernels within recovered prompt groups, to stack classifiers trained on a large external pool, and to label each prompt group jointly with an exact assignment. The remaining errors lie mostly within model families. Future work could add an outer validation loop for honest model selection; learn the view weights (multiple kernel learning~\cite{gonen2011multiple}) instead of setting them by hand; and add family-level features that target the closest pairs of models.
+Using only classical machine learning, we attributed passages to one of 18 LLMs with a prompt-grouped cross-validated balanced accuracy of \ResEMean{}, against \ResBMean{} for a TF-IDF + SVM baseline. The key ideas were to remove the shared topic of a prompt by centring kernels within recovered prompt groups, to stack classifiers trained on a large external pool, and to label each prompt group jointly with an exact assignment. The remaining errors lie mostly within model families, apart from a cross-family cluster of \texttt{claude-fable-5} with the GLM models. Future work could add an outer validation loop for honest model selection; learn the view weights (multiple kernel learning~\cite{gonen2011multiple}) instead of setting them by hand; and add family-level features that target the closest pairs of models.
 \end{aidraft}
 
 \review{Write the conclusion yourself. Answer: what was the question, what did you find, what would you do next with one more week? Keep it under about 150 words.}
@@ -514,7 +519,7 @@ All modelling decisions were tested by cross-validation that I ran myself. Every
 \begin{itemize}[nosep]
   \item Environment: Python 3.11 managed with \texttt{uv} (\texttt{pyproject.toml}, \texttt{uv.lock}).
   \item Data: \texttt{data/train.csv}, \texttt{data/test.csv} from the competition, and \path{data/external/name-that-llm-open-pool/ntl_open_pool.parquet} from the pool dataset (not redistributed).
-  \item Run (roughly 30 minutes on an 8\,GB Apple-silicon laptop, then a few seconds for the report):
+  \item Run (about 31 minutes on an 8\,GB Apple-silicon laptop, then a few seconds for the report):
 \begin{verbatim}
 uv run jupyter nbconvert --to notebook --execute --inplace \
     starter-notebook-for-name-that-llm-competition.ipynb

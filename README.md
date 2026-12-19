@@ -18,13 +18,13 @@ Prompt-grouped 5-fold cross-validation (test prompts are unseen, so all answers 
 
 | Row | Model | Balanced accuracy |
 |---|---|---|
-| A | Chance (1/18) | __A__ |
-| B | TF-IDF word 1–2-grams + `LinearSVC` | __B__ |
-| C | B + one-model-per-prompt assignment | __C__ |
-| D | PCKA, `train.csv` only | __D__ |
-| **E** | **PCKA + four models trained on the external pool (final)** | **__E__** |
+| A | Chance (1/18) | 0.056 |
+| B | TF-IDF word 1–2-grams + `LinearSVC` | 0.263 ± 0.017 |
+| C | B + one-model-per-prompt assignment | 0.318 ± 0.024 |
+| D | PCKA, `train.csv` only | 0.490 ± 0.050 |
+| **E** | **PCKA + four models trained on the external pool (final)** | **0.707 ± 0.031** |
 
-The numbers are copied from `results/metrics.json`, which the notebook writes. Remaining errors are mostly confusions *within* a model family (see the confusion matrix in the report).
+The numbers are copied from `results/metrics.json`, which the notebook writes. Remaining errors are mostly confusions *within* a model family (Gemini 3.7/3.8 Flash, GLM 5.3/5.3-flash, GPT-5.6 sol/terra), plus one cross-family cluster: `claude-fable-5` with the two GLM models (recall 0.36–0.42). See the confusion matrix in the report.
 
 ## The method in one paragraph
 
@@ -75,7 +75,7 @@ kaggle datasets download -d crtproduction/name-that-llm-open-pool \
 
 The notebook expects `data/train.csv`, `data/test.csv` and `data/external/name-that-llm-open-pool/ntl_open_pool.parquet`. `data/` must be a real folder: Python 3.11's `Path.rglob` does not follow symlinked folders. Without the pool the notebook still runs, but only rows A–D are meaningful.
 
-**3. Run the notebook** (about 35 min on an 8 GB laptop, mostly training the pool models; keep other heavy programs closed):
+**3. Run the notebook** (about 31 min on an 8 GB laptop, 29 of them training the pool models; keep other heavy programs closed):
 
 ```bash
 uv run jupyter nbconvert --to notebook --execute --inplace \
