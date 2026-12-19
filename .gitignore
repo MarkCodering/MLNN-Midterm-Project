@@ -20,7 +20,7 @@ htmlcov/
 .ipynb_checkpoints/
 
 # Downloaded datasets and generated competition submissions
-/data/
+/data
 /submission.parquet
 
 # Local configuration and secrets
