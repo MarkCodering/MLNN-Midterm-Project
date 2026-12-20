@@ -29,23 +29,31 @@
 \newcommand{\ResBestRecall}{0.940}
 \newcommand{\ResNRecallAboveNinety}{2}
 \newcommand{\ResNRecallBelowSixty}{3}
-\newcommand{\ResPoolRows}{\texttt{lex} & 0.488 & 0.618 \\
+\newcommand{\ResPoolTable}{\begin{tabular}{lcc}
+\toprule
+Pool model & Alone: argmax & Alone: + assignment (true prompts) \\
+\midrule
+\texttt{lex} & 0.488 & 0.618 \\
 \texttt{skel} & 0.397 & 0.488 \\
 \texttt{trees} & 0.383 & 0.446 \\
-\texttt{word} & 0.522 & 0.659 \\}
-\newcommand{\ResFoldRows}{B & 0.231 & 0.263 & 0.263 & 0.278 & 0.278 & 0.263 $\pm$ 0.017 \\
+\texttt{word} & 0.522 & 0.659 \\
+\bottomrule
+\end{tabular}}
+\newcommand{\ResFoldTable}{\begin{tabular}{lcccccc}
+\toprule
+Row & Fold 1 & Fold 2 & Fold 3 & Fold 4 & Fold 5 & Mean $\pm$ std \\
+\midrule
+B & 0.231 & 0.263 & 0.263 & 0.278 & 0.278 & 0.263 $\pm$ 0.017 \\
 C & 0.322 & 0.309 & 0.328 & 0.352 & 0.280 & 0.318 $\pm$ 0.024 \\
 D & 0.437 & 0.444 & 0.569 & 0.526 & 0.475 & 0.490 $\pm$ 0.050 \\
-E & 0.665 & 0.711 & 0.722 & 0.754 & 0.684 & 0.707 $\pm$ 0.031 \\}
-\newcommand{\ResConfusionRows}{\texttt{gemini-3.7-flash} & \texttt{gemini-3.8-flash} & 0.267 \\
-\texttt{glm-5.3-flash} & \texttt{glm-5.3} & 0.247 \\
-\texttt{gemini-3.8-flash} & \texttt{gemini-3.7-flash} & 0.240 \\
-\texttt{glm-5.3} & \texttt{claude-fable-5} & 0.240 \\
-\texttt{glm-5.3} & \texttt{glm-5.3-flash} & 0.200 \\
-\texttt{claude-fable-5} & \texttt{glm-5.3} & 0.188 \\
-\texttt{claude-fable-5} & \texttt{glm-5.3-flash} & 0.161 \\
-\texttt{glm-5.3-flash} & \texttt{claude-fable-5} & 0.147 \\}
-\newcommand{\ResRecallRows}{\texttt{gemini-3.1-pro-preview} & 0.700 & 0.940 \\
+E & 0.665 & 0.711 & 0.722 & 0.754 & 0.684 & 0.707 $\pm$ 0.031 \\
+\bottomrule
+\end{tabular}}
+\newcommand{\ResRecallTable}{\begin{tabular}{lcc}
+\toprule
+Model & Baseline & \pcka{} \\
+\midrule
+\texttt{gemini-3.1-pro-preview} & 0.700 & 0.940 \\
 \texttt{gpt-6-astra} & 0.393 & 0.907 \\
 \texttt{claude-opus-4-6} & 0.233 & 0.893 \\
 \texttt{claude-opus-5} & 0.547 & 0.880 \\
@@ -62,4 +70,20 @@ E & 0.665 & 0.711 & 0.722 & 0.754 & 0.684 & 0.707 $\pm$ 0.031 \\}
 \texttt{kimi-k3} & 0.247 & 0.627 \\
 \texttt{glm-5.3-flash} & 0.100 & 0.420 \\
 \texttt{claude-fable-5} & 0.054 & 0.403 \\
-\texttt{glm-5.3} & 0.147 & 0.360 \\}
+\texttt{glm-5.3} & 0.147 & 0.360 \\
+\bottomrule
+\end{tabular}}
+\newcommand{\ResConfusionTable}{\begin{tabular}{llc}
+\toprule
+True & Predicted & Rate \\
+\midrule
+\texttt{gemini-3.7-flash} & \texttt{gemini-3.8-flash} & 0.267 \\
+\texttt{glm-5.3-flash} & \texttt{glm-5.3} & 0.247 \\
+\texttt{gemini-3.8-flash} & \texttt{gemini-3.7-flash} & 0.240 \\
+\texttt{glm-5.3} & \texttt{claude-fable-5} & 0.240 \\
+\texttt{glm-5.3} & \texttt{glm-5.3-flash} & 0.200 \\
+\texttt{claude-fable-5} & \texttt{glm-5.3} & 0.188 \\
+\texttt{claude-fable-5} & \texttt{glm-5.3-flash} & 0.161 \\
+\texttt{glm-5.3-flash} & \texttt{claude-fable-5} & 0.147 \\
+\bottomrule
+\end{tabular}}

@@ -48,9 +48,19 @@
 \ifreview
   \newcommand{\review}[1]{\todo[inline,color=orange!25,bordercolor=orange,caption={#1}]{\textbf{REVIEW:} #1}}
   \newenvironment{aidraft}{\par\color{blue!55!black}}{\par}
+  \newcommand{\reviewbanner}{%
+    \begin{center}
+    \fcolorbox{orange}{orange!10}{\parbox{0.92\linewidth}{\small
+    \textbf{Review copy.} AI tools helped draft this document. \textcolor{blue!55!black}{Blue text} is AI-drafted prose
+    that you should rewrite in your own words. Orange boxes are questions to answer or facts to check.
+    The list below collects every box. Set \texttt{\textbackslash reviewfalse} in \texttt{main.tex} to remove all markers.}}
+    \end{center}
+    \listoftodos[Review checklist]
+    \clearpage}
 \else
   \newcommand{\review}[1]{}
   \newenvironment{aidraft}{\par}{\par}
+  \newcommand{\reviewbanner}{}
 \fi
 
 \newcommand{\pcka}{\textsc{pcka}}
@@ -71,16 +81,7 @@
 
 \maketitle
 
-\ifreview
-\begin{center}
-\fcolorbox{orange}{orange!10}{\parbox{0.92\linewidth}{\small
-\textbf{Review copy.} AI tools helped draft this document. \textcolor{blue!55!black}{Blue text} is AI-drafted prose
-that you should rewrite in your own words. Orange boxes are questions to answer or facts to check.
-The list below collects every box. Set \texttt{\textbackslash reviewfalse} in \texttt{main.tex} to remove all markers.}}
-\end{center}
-\listoftodos[Review checklist]
-\clearpage
-\fi
+\reviewbanner  % review notice + checklist of all \review boxes (empty when \reviewfalse)
 
 \begin{abstract}
 \begin{aidraft}
@@ -249,13 +250,7 @@ Table~\ref{tab:poolmodels} (bottom) shows why the pool matters. With a plain arg
   \end{tabular}
 
   \vspace{6pt}
-  \begin{tabular}{lcc}
-    \toprule
-    Pool model & Alone: argmax & Alone: + assignment (true prompts) \\
-    \midrule
-    \ResPoolRows
-    \bottomrule
-  \end{tabular}
+  \ResPoolTable
 \end{table}
 
 \subsection{Recovering prompt groups}
@@ -355,13 +350,7 @@ All experiments run in the notebook \path{starter-notebook-for-name-that-llm-com
 
   \vspace{6pt}
   \small
-  \begin{tabular}{lcccccc}
-    \toprule
-    Row & Fold 1 & Fold 2 & Fold 3 & Fold 4 & Fold 5 & Mean $\pm$ std \\
-    \midrule
-    \ResFoldRows
-    \bottomrule
-  \end{tabular}
+  \ResFoldTable
 \end{table}
 
 \begin{aidraft}
@@ -393,25 +382,13 @@ Each step helps. Assignment alone (B$\to$C) improves the baseline without any ne
     \centering
     \caption{Per-model recall (out-of-fold).}
     \label{tab:recall}
-    \begin{tabular}{lcc}
-      \toprule
-      Model & Baseline & \pcka{} \\
-      \midrule
-      \ResRecallRows
-      \bottomrule
-    \end{tabular}
+    \ResRecallTable
   \end{minipage}\hfill
   \begin{minipage}[t]{0.5\linewidth}
     \centering
     \caption{Most frequent confusions of \pcka{} (share of the true class).}
     \label{tab:confusions}
-    \begin{tabular}{llc}
-      \toprule
-      True & Predicted & Rate \\
-      \midrule
-      \ResConfusionRows
-      \bottomrule
-    \end{tabular}
+    \ResConfusionTable
   \end{minipage}
 \end{table}
 
