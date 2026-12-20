@@ -35,6 +35,7 @@
 \usepackage{enumitem}
 \usepackage{tikz}
 \usetikzlibrary{positioning,arrows.meta}
+\setlength{\marginparwidth}{2cm}  % todonotes warns if the margin-note width is below 2cm
 \usepackage[textsize=footnotesize]{todonotes}
 \PassOptionsToPackage{hyphens}{url}
 \usepackage[hidelinks]{hyperref}
@@ -172,7 +173,7 @@ Random guessing scores $1/K = \ResChance{}$. Because the classes are balanced, B
 \section{Evaluation Protocol}
 \label{sec:protocol}
 
-The test prompts are unseen, so we validate with \texttt{GroupKFold} (5 folds) and \texttt{prompt\_id} as the group. All answers to a prompt are therefore always on the same side of a split. A shuffled $k$-fold split would put 17 answers to a prompt in training and one in validation. The classifier could then recognise a passage by its \emph{topic}, which would inflate the score and reward exactly the behaviour that fails on the test set.
+Following the ``universal workflow of machine learning''~\cite{chollet2021deep}, we fix the evaluation protocol before developing the model. The test prompts are unseen, so we validate with \texttt{GroupKFold} (5 folds) and \texttt{prompt\_id} as the group. All answers to a prompt are therefore always on the same side of a split. A shuffled $k$-fold split would put 17 answers to a prompt in training and one in validation. The classifier could then recognise a passage by its \emph{topic}, which would inflate the score and reward exactly the behaviour that fails on the test set.
 
 The held-out prompt identities are \emph{not} passed to the model. Inside each fold, \pcka{} recovers the prompt groups of the validation passages from their text, exactly as it must on the test set (Section~\ref{sec:recovery}). The reported scores therefore cover the whole pipeline end to end. Every row of Table~\ref{tab:ablation} uses the same five folds.
 
