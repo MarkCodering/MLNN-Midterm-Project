@@ -1,126 +1,117 @@
-# Name That LLM: attributing text to 18 LLMs with classical machine learning
+# Name That LLM
 
-Midterm coursework for **CM3015 Machine Learning and Neural Networks**, BSc Computer Science, University of London.
-<!-- REVIEW: confirm the module code/title and add your name / student number if the brief asks for it here. -->
+**University of London · Machine learning midterm**
 
-Given a short essay-style passage, predict which of **18 large language models** wrote it. The task is the Kaggle competition [*Name That LLM*](https://www.kaggle.com/competitions/name-that-llm), scored by balanced accuracy. This project deliberately uses **classical machine learning only**: TF-IDF n-grams, stylometry, linear SVMs, gradient-boosted trees, kernel ridge regression and the Hungarian algorithm. No neural networks are used.
+Which language model wrote a passage? This notebook studies what changes when a classifier can compare several answers to the same prompt. It uses classical machine learning throughout. Start with the [annotated report](report/main.pdf), follow the [executed notebook](starter-notebook-for-name-that-llm-competition.ipynb), or check the [recorded metrics](results/metrics.json).
 
-| Deliverable | File |
-|---|---|
-| Notebook (code, executed with outputs) | [`starter-notebook-for-name-that-llm-competition.ipynb`](starter-notebook-for-name-that-llm-competition.ipynb) |
-| Report (PDF for submission) | [`report/main.pdf`](report/main.pdf) |
-| Report source (LaTeX) | [`report/main.tex`](report/main.tex), [`report/references.bib`](report/references.bib) |
-| All reported numbers | [`results/metrics.json`](results/metrics.json) |
+<!-- results:start -->
+<!-- results:end -->
 
-## Results
+The most direct comparison is B versus C. Both use the same SVM margins. C assigns a distinct model to each answer in a recovered group. D adds several representations and a different classifier. E adds external classifiers, a direct vote and stronger ridge regularisation. The final comparison cannot isolate the contribution of any one change.
 
-Prompt-grouped 5-fold cross-validation (test prompts are unseen, so all answers to a prompt stay in the same fold):
+## How it works
 
-| Row | Model | Balanced accuracy |
-|---|---|---|
-| A | Chance (1/18) | 0.056 |
-| B | TF-IDF word 1–2-grams + `LinearSVC` | 0.263 ± 0.017 |
-| C | B + one-model-per-prompt assignment | 0.318 ± 0.024 |
-| D | PCKA, `train.csv` only | 0.490 ± 0.050 |
-| **E** | **PCKA + four models trained on the external pool (final)** | **0.707 ± 0.031** |
+1. **Recover prompts.** Cluster each held-out batch by topic words. Only the training side supplies known prompt IDs.
+2. **Compare answers.** Subtract the group mean in word, character, skeleton, style and external score representations. This removes shared components, though topic effects can survive.
+3. **Combine evidence.** Fit kernel ridge regression to the training labels. Groups with fewer than four answers use an uncentred fallback.
+4. **Assign labels jointly.** Solve the rectangular assignment problem with SciPy. Each model can appear at most once per inferred group. A partial group can leave labels unused.
 
-The numbers are copied from `results/metrics.json`, which the notebook writes. Remaining errors are mostly confusions *within* a model family (Gemini 3.7/3.8 Flash, GLM 5.3/5.3-flash, GPT-5.6 sol/terra), plus one cross-family cluster: `claude-fable-5` with the two GLM models (recall 0.36–0.42). See the confusion matrix in the report.
+The prediction batch influences vocabulary, normalisation, clustering and assignment. This is a transductive evaluation. The example test rows check the submission format only.
 
-## The method in one paragraph
+## Repository map
 
-Every prompt was answered once by each of the 18 models, and the test prompts are new. **PCKA (Prompt-Centred Kernel Assignment)** works in four stages:
-
-1. It **recovers prompt groups** by clustering passages on topic words.
-2. It **subtracts each group's mean** from several feature views (word, character and topic-free "skeleton" n-grams, 294 stylometric features, and the scores of four classifiers trained on an external pool of about 478k passages). The shared topic cancels and the style remains.
-3. A **multi-view kernel ridge** classifier is trained on these centred kernels.
-4. Inside each prompt group, passages are **matched to models one-to-one** with the Hungarian algorithm.
-
-Report §5 has the details and the equations.
-
-## Repository layout
-
-```
+~~~
 .
-├── starter-notebook-for-name-that-llm-competition.ipynb   # the whole pipeline, sections 1-7
+├── starter-notebook-for-name-that-llm-competition.ipynb
+├── data/                          local inputs, ignored
+├── pyproject.toml                 environment and notebook dependencies
+├── uv.lock
 ├── report/
-│   ├── main.tex            # report source (review markers, see below)
-│   ├── references.bib
-│   ├── results.tex         # GENERATED from results/metrics.json - do not edit
-│   ├── figures/            # GENERATED by the notebook (PDF figures)
-│   └── main.pdf            # compiled report
-├── results/metrics.json    # GENERATED by the notebook - every number in the report
-├── scripts/export_results.py   # metrics.json -> report/results.tex
-├── src/mlnn_midterm_project/   # package placeholder (uv project scaffold), not used by the notebook
-├── data/                   # NOT in git - competition data and external pool go here
-├── pyproject.toml, uv.lock # pinned Python environment
-└── README.md
-```
+│   ├── main.tex                   editable report and review switch
+│   ├── references.bib             papers, books, software and datasets
+│   ├── results.tex                generated score macros and tables
+│   ├── figures/                    generated PDF plots
+│   └── main.pdf                   compiled review copy
+├── results/metrics.json           observations and separate historical notes
+├── scripts/export_results.py      metrics to LaTeX
+├── src/mlnn_midterm_project/      unused package placeholder
+└── submission.parquet             generated example predictions, ignored
+~~~
 
-## Reproducing everything
+## Reproduce the run
 
-**1. Environment** (Python 3.11, [uv](https://docs.astral.sh/uv/)):
+Start in the repository root with [uv](https://docs.astral.sh/uv/). The project pins Python 3.11. The development dependencies include Jupyter's kernel and notebook executor.
 
-```bash
-uv sync                      # installs runtime + dev (jupyter) dependencies from uv.lock
-```
+~~~sh
+uv sync
+~~~
 
-**2. Data** (needs a Kaggle account, the [Kaggle CLI](https://github.com/Kaggle/kaggle-api) and the competition rules accepted). The data is not redistributed in this repo.
+### Get the inputs
 
-```bash
+For a fresh checkout, sign in to [Kaggle](https://www.kaggle.com/competitions/name-that-llm), review and accept the competition terms, and configure the [Kaggle CLI](https://github.com/Kaggle/kaggle-cli). Skip the downloads when the files are already present.
+
+~~~sh
 mkdir -p data/external/name-that-llm-open-pool
-kaggle competitions download -c name-that-llm -p data && unzip -o data/name-that-llm.zip -d data
-kaggle datasets download -d crtproduction/name-that-llm-open-pool \
-       -p data/external/name-that-llm-open-pool --unzip
-```
+kaggle competitions download name-that-llm -p data --unzip
+kaggle datasets download crtproduction/name-that-llm-open-pool \
+  -p data/external/name-that-llm-open-pool --unzip
+~~~
 
-The notebook expects `data/train.csv`, `data/test.csv` and `data/external/name-that-llm-open-pool/ntl_open_pool.parquet`. `data/` must be a real folder: Python 3.11's `Path.rglob` does not follow symlinked folders. Without the pool the notebook still runs, but only rows A–D are meaningful.
+Check for these paths before starting a non-interactive run.
 
-**3. Run the notebook** (about 31 min on an 8 GB laptop, 29 of them training the pool models; keep other heavy programs closed):
+~~~text
+data/train.csv
+data/test.csv
+data/external/name-that-llm-open-pool/ntl_open_pool.parquet
+~~~
 
-```bash
-uv run jupyter nbconvert --to notebook --execute --inplace \
-    --ExecutePreprocessor.timeout=-1 starter-notebook-for-name-that-llm-competition.ipynb
-```
+Keep the top-level data directory real. Recursive discovery under Python 3.11 can skip symlinked directories. The external directory may point to an existing pool. On Kaggle, attach the competition and pool as inputs. The notebook also searches the Kaggle mounts.
 
-This writes `results/metrics.json`, `report/figures/*.pdf` and `submission.parquet`.
+### Execute once
 
-**4. Build the report** (needs [Tectonic](https://tectonic-typesetting.github.io/): `brew install tectonic`, or use TeX Live with `latexmk -pdf`):
+Allow about half an hour on an 8 GB laptop, possibly longer if memory is tight. Run one notebook at a time. The lexical classifier is particularly memory-intensive. The timeout below applies to each cell.
 
-```bash
+~~~sh
+uv run --with nbconvert --with ipykernel jupyter nbconvert \
+  --to notebook --execute --inplace --ExecutePreprocessor.timeout=5400 \
+  starter-notebook-for-name-that-llm-competition.ipynb
+~~~
+
+The notebook overwrites its saved outputs, metrics, plots and local submission. Without the pool the notebook falls back to competition data. In that case E repeats the no-pool path and the report exporter stops to prevent an incorrect headline. Before sharing an executed notebook, remove local directory prefixes from its first output.
+
+### Build the PDF
+
+Install [Tectonic](https://tectonic-typesetting.github.io/) if needed. On macOS use `brew install tectonic`. The first build may download TeX packages and fonts.
+
+~~~sh
 uv run python scripts/export_results.py
-cd report && tectonic main.tex
-```
+(cd report && tectonic main.tex)
+~~~
 
-## Using AI to learn, not to do it for me
+Edit [main.tex](report/main.tex) and the [bibliography](report/references.bib). The exporter regenerates [results.tex](report/results.tex) from JSON. After any new experiment, check the README summary, data snapshot and interpretations against the new results.
 
-AI tools (Claude, through Claude Code) helped with this repository: experiment code, comments, the analysis cells, and a **first draft** of the report and this README. To keep the work my own, everything that needs my judgement is marked:
+## AI-assisted, student-authored
 
-| Where | Marker | Meaning |
-|---|---|---|
-| `report/main.tex` | orange `\review{...}` boxes (listed on page 1 of the PDF) | a question to answer, a fact or citation to check, or a passage to rewrite |
-| `report/main.tex` | blue text (`aidraft` environment) | AI-drafted prose: rewrite it in my own words |
-| notebook | `> **REVIEW (your turn):**` cells and `# REVIEW:` comments | concepts to explain in my own words |
+Student authorship requires completing the review. Earlier work recorded help from Claude Code with the experiments and initial draft. Codex reorganised notebook execution, documented the method, ran checks, added diagnostics and drafted report and README revisions. The report is a working draft for you to evaluate and rewrite.
 
-**Before submission:**
+- In the PDF, orange boxes mark draft passages. The margin asks what to explain, check or replace. In LaTeX, `\review[why]{text}` keeps the text when review mode is off.
+- In the notebook, search for **REVIEW / Your turn** and `# REVIEW:`. Answer the prompts in your own words and compare your interpretation with the figures.
+- Confirm the module, marking rules, anonymity requirements, word limit and AI policy from the current brief. Replace the identity fields as appropriate. Review the sources, verify the development log and revise the AI statement to describe what actually happened.
+- After rewriting, change `\reviewtrue` to `\reviewfalse` near the top of the source and rebuild. Check the resulting PDF for unresolved fields. The switch hides the visual guidance only.
 
-- [ ] Answer or resolve every review box. Rewrite every blue paragraph.
-- [ ] Check every reference in `report/references.bib` against the original source.
-- [ ] Re-run the notebook, then `scripts/export_results.py`, so the numbers are from my final run.
-- [ ] Set `\reviewfalse` in `report/main.tex`, rebuild, and check that no markers remain in the PDF.
-- [ ] Make the AI-use statement (report Appendix A) accurate and compliant with the module's policy.
-- [ ] Check the word or page limit in the coursework brief.
+### Learning checklist
 
-**Learning checklist.** Can I explain these without notes?
+- [ ] Explain why a row split changes the task even when class counts barely change.
+- [ ] Derive the centred kernel for two passages and identify what topic information can survive.
+- [ ] Explain why kernel trace scaling and ridge regularisation solve different problems.
+- [ ] Find a case where joint assignment changes a prediction. Explain when it could hurt.
+- [ ] Read one confusion in both directions and recompute a class recall from the counts.
+- [ ] Explain why perfect cluster purity can coincide with poor recovery.
+- [ ] Identify which changes are confounded in D versus E and propose a cleaner experiment.
+- [ ] Describe a holdout design that accounts for tuning on the reported folds.
 
-- [ ] Why a shuffled k-fold would overestimate the score here, and why `GroupKFold` by prompt fixes it.
-- [ ] What prompt-centring does, and the identity (I − G) K (I − G)ᵀ.
-- [ ] How kernel ridge regression turns a kernel into class scores, and what λ controls.
-- [ ] Why the Hungarian assignment helps more than an independent argmax.
-- [ ] What stacking is, and why the pool models' scores must be out-of-sample for `train.csv`.
-- [ ] Why tuning hyperparameters on the reported CV folds makes the estimate optimistic.
+## Data and licensing
 
-## Data and licences
-
-- Competition data: Kaggle *Name That LLM*, CC BY-SA 4.0.
-- External data: [*Name That LLM Open Pool*](https://www.kaggle.com/datasets/crtproduction/name-that-llm-open-pool) by Carrot Production, CC BY-SA 4.0 (individual rows carry their own source licences). Version v22 (478,404 passages) was used.
-- Neither dataset is included in this repository.
+- [Name That LLM](https://www.kaggle.com/competitions/name-that-llm) is the Kaggle competition source. Check the competition rules for access, reuse and submission conditions.
+- [Name That LLM Open Pool](https://www.kaggle.com/datasets/crtproduction/name-that-llm-open-pool) by Carrot Production (crtproduction) is credited under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). This analysis filters candidate labels and samples by weight. Check any source-specific terms on the dataset page.
+- Both input datasets and the generated predictions stay out of Git. The data licence does not specify a licence for the coursework code.
