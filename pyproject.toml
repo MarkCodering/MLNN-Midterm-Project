@@ -1,11 +1,8 @@
 [project]
 name = "mlnn-midterm-project"
 version = "0.1.0"
-description = "Add your description here"
+description = "Prompt-centred kernel assignment for language model attribution on unseen prompts"
 readme = "README.md"
-authors = [
-    { name = "MarkCodering", email = "mark.chen.sstm@gmail.com" }
-]
 requires-python = ">=3.11"
 dependencies = [
     "fastparquet>=2026.11.0",
@@ -22,3 +19,9 @@ mlnn-midterm-project = "mlnn_midterm_project:main"
 [build-system]
 requires = ["uv_build>=0.13.5,<0.14.0"]
 build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "ipykernel>=7.4.0",
+    "nbconvert>=7.18.0",
+]

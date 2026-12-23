@@ -1,0 +1,399 @@
+% From the repository root, run uv run python scripts/export_results.py
+% Then run cd report && tectonic main.tex
+% main.tex builds the clean submission copy. review.tex builds the same text with review boxes.
+% Replace each marked paragraph with your own work and check the assignment brief.
+% \review[learning hint]{draft text} keeps the text in both modes.
+\documentclass[11pt,a4paper]{article}
+\newif\ifreview
+\ifdefined\reviewcopy\reviewtrue\else\reviewfalse\fi % review.tex defines \reviewcopy.
+
+% Identity block: fill these in. Empty fields are left out of the submission copy,
+% which also suits anonymous marking.
+\newcommand{\studentname}{}
+\newcommand{\studentid}{}
+\newcommand{\modulename}{}
+
+\usepackage{lmodern}
+\ifreview
+  \usepackage[left=22mm,right=35mm,top=23mm,bottom=23mm,marginparwidth=25mm,marginparsep=4mm]{geometry}
+\else
+  \usepackage[margin=25mm]{geometry}
+\fi
+\usepackage{amsmath,amssymb,graphicx,booktabs,tabularx,xcolor}
+\usepackage[skip=6pt]{caption}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
+\PassOptionsToPackage{hyphens}{url}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={Name That LLM | Prompt-centred kernel assignment}}
+\graphicspath{{figures/}}
+\input{results}
+\definecolor{ink}{HTML}{13334C}
+\definecolor{teal}{HTML}{006C70}
+\definecolor{rust}{HTML}{923E14}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt plus 1pt}
+\setlength{\abovedisplayskip}{6pt}
+\setlength{\belowdisplayskip}{6pt}
+\setlength{\marginparpush}{8pt}
+\emergencystretch=2em
+\raggedbottom
+\renewcommand{\arraystretch}{1.12}
+\newcommand{\reviewbreak}{\ifreview\newpage\fi} % page breaks tuned for the wide-margin review copy
+\newcommand{\pcka}{\textsc{pcka}}
+\newcommand{\review}[2][Rewrite in your own words.]{%
+  \par\noindent\ifreview
+    \marginpar{\raggedright\color{rust}\sffamily\scriptsize\textbf{REVIEW}\par #1}%
+    \begingroup\setlength{\fboxsep}{5pt}%
+    \fcolorbox{rust!50}{orange!7}{\parbox[t]{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}{#2}}%
+    \endgroup
+  \else #2\fi\par}
+\newcommand{\kicker}[1]{{\color{teal}\small\sffamily\bfseries #1}\par}
+\newcommand{\heading}[1]{\par\medskip{\color{ink}\sffamily\large\bfseries #1}\par}
+\pagestyle{myheadings}
+\markright{\sffamily\small\color{teal}NAME THAT LLM\quad / \quad MACHINE LEARNING MIDTERM}
+\begin{document}
+\thispagestyle{plain}
+\kicker{UNIVERSITY OF LONDON \quad / \quad MIDTERM RESEARCH REPORT}
+{\sffamily\bfseries\color{ink}\fontsize{26}{29}\selectfont
+Name That LLM\par}
+{\sffamily\Large Attributing short passages to language models\\[2pt]
+with prompt-centred kernel assignment\par}
+\newcommand{\idfield}[2]{\if\relax\detokenize\expandafter{#2}\relax\ifreview\textbf{#1}\enspace [to fill in]\par\fi
+  \else\textbf{#1}\enspace #2\par\fi}
+\ifreview
+\review[Check the brief for anonymous marking, module title, rubric and word limit. Fill in the fields at the top of main.tex.]{%
+\idfield{Name}{\studentname}\idfield{Student ID}{\studentid}\idfield{Module}{\modulename}}
+\else
+\idfield{Name}{\studentname}\idfield{Student ID}{\studentid}\idfield{Module}{\modulename}
+\fi
+\ifreview{\small\sffamily\color{rust}Review copy. Check all AI-assisted prose and rewrite the highlighted passages.}\par\fi
+
+\section*{Abstract}
+\review[Rewrite last. State the comparison, the unit held out and the main limitation.]{%
+Can differences between answers to the same question reveal which model wrote each answer?
+This study compares an independent text classifier with a system that groups passages by inferred prompt and assigns distinct model labels within each group.
+On \ResNTrain{} passages from \ResNModels{} candidates, a linear support vector machine reached \ResBMean{} mean balanced accuracy across five folds grouped by prompt.
+Prompt-Centred Kernel Assignment (\pcka{}) reached \ResDMean{} using competition data alone and \ResEMean{} with external classifiers.
+The largest improvement accompanied the addition of external scores and a change in regularisation.
+The results describe prediction in batches. They leave open how well the same features would identify the source of an isolated passage.}
+
+\section{Introduction}
+\label{sec:introduction}
+Consider a researcher who has retained a set of generated responses but lost the link between each response and the model that produced it. If each candidate answered the same question once, a confident attribution for one response narrows the possibilities for every other response. The question becomes how much can be learned from the set that would be missed by reading each passage independently.
+
+\review[Supply your own motivation. Give an example where the candidate list is known.]{%
+The Kaggle \emph{Name That LLM} task~\cite{kaggle2026namethatllm} provides a way to test this idea using only surface features. The first comparison keeps classifier scores fixed and changes how labels are assigned. The second asks how far a richer representation can go on the supplied data. The third measures what changes when the system also learns from an external collection.}
+
+This is closed-set attribution. Every prediction must name a candidate, even when the scores provide little evidence for any of them. A high score here cannot establish whether a text was written by a person.
+
+\reviewbreak
+\section{Related Work}
+\label{sec:related-work}
+Stamatatos~\cite{stamatatos2009survey} surveys authorship indicators ranging from vocabulary richness to character sequences. Uchendu et al.~\cite{uchendu2020authorship} study the corresponding attribution problem for neural generators. These lines of work motivate a comparison between lexical cues and writing habits such as punctuation and sentence rhythm.
+
+\review[Read both studies. Identify one assumption that changes when answers share a prompt.]{%
+A feature can describe both topic and style. Frequent use of a particular word could reflect a generator's preference or a prompt that asks for a specific concept. Comparing answers within the same prompt provides a way to reduce the shared component without specifying a list of topical words in advance.}
+
+TF-IDF gives less weight to terms found across many documents~\cite{manning2008introduction}. A linear classifier can use these sparse vectors directly. The baseline uses scikit-learn's \texttt{LinearSVC}~\cite{pedregosa2011scikit}, based on LIBLINEAR~\cite{fan2008liblinear}. Its decision margins also provide a useful control for testing joint assignment.
+
+Kernel methods combine similarities across representations~\cite{shawetaylor2004kernel}. The experiment fixes the weights before each fit. Learning those weights would require a further model-selection step~\cite{gonen2011multiple}. The ridge classifier learns from other classifiers' outputs, an instance of stacked generalisation~\cite{wolpert1992stacked}. One input comes from gradient boosting~\cite{friedman2001greedy}. LightGBM~\cite{ke2017lightgbm} is a related histogram-based approach. The fitted estimator here is scikit-learn's histogram gradient booster.
+
+\section{Data and Task}
+\label{sec:dataset}
+Each training row contains a passage, a model label, a prompt identifier and a row identifier. There are \ResNPrompts{} prompts. Of these, \ResPromptsAllModels{} contain all \ResNModels{} labels and the remaining prompt has \ResIncompleteSize{} answers. No prompt contains a repeated model. This observation supports an \emph{at most one} constraint that permits missing answers.
+
+\review[Check the counts in the EDA cell. What would a repeated model do to assignment?]{%
+Class sizes range from \ResPerModelMin{} to \ResPerModelMax{}. Giving each model equal influence therefore produces a score close to ordinary accuracy here. The distinction matters if future batches contain very different numbers of answers per model.}
+
+For $C$ classes, let $n_k$ denote the number of true examples of class $k$ and $t_k$ the number correctly labelled. Balanced accuracy is macro-averaged recall,
+\begin{equation}
+  \mathrm{BA}=\frac{1}{C}\sum_{k=1}^{C}\frac{t_k}{n_k}.
+  \label{eq:ba}
+\end{equation}
+Uniform random guessing has expected score $1/C\simeq\ResChance{}$. The local test file provides only \ResExamples{} example rows with no model labels. It can check the output format but cannot give a test score.
+
+\reviewbreak
+\heading{Length and external data}
+\begin{figure}[h]
+  \centering\includegraphics[width=\linewidth]{eda_lengths.pdf}
+  \caption{Whitespace-separated word counts in the training set. The right panel orders models by median length and omits outlier markers.}
+  \label{fig:eda}
+\end{figure}
+
+The median passage has \ResWordsMedian{} words. The fifth and ninety-fifth percentiles are \ResWordsPFive{} and \ResWordsPNinetyFive{} words. Figure~\ref{fig:eda} shows substantial overlap between the central ranges. A difference in medians can still help a classifier, but it does not imply a reliable length threshold. The stylometric extractor uses a separate tokeniser that handles punctuation and contractions.
+
+The \emph{Name That LLM Open Pool}~\cite{carrot2026openpool} supplies \ResPoolRows{} labelled passages after filtering to the candidate labels. It includes a weight $w$ used when drawing smaller training subsets. A literal string comparison found \ResMatches{} official training rows with a matching pool text. This check misses paraphrases, shared prompts and indirect influences through the weights.
+
+\section{Method}
+\label{sec:method}
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[
+  box/.style={draw=ink!50, rounded corners=2pt, align=center, font=\small\sffamily,
+  minimum width=37mm, minimum height=10mm, inner sep=4pt,fill=teal!7},
+  >={Stealth[length=2mm]}]
+  \node[box] (txt) {Training texts and\\unlabelled batch};
+  \node[box,right=7mm of txt] (rec) {Known and inferred\\prompt groups};
+  \node[box,right=7mm of rec] (views) {Text, style and\\score views};
+  \node[box,above=6mm of views,fill=ink!8] (pm) {Four external\\classifiers};
+  \node[box,left=7mm of pm,fill=ink!8] (pool) {Open Pool};
+  \node[box,below=6mm of views] (cen) {Centred and\\raw kernels};
+  \node[box,left=7mm of cen] (krr) {Ridge scores and\\direct vote};
+  \node[box,left=7mm of krr] (hun) {Within-group\\assignment};
+  \draw[->] (pool) -- (pm);
+  \draw[->] (txt) -- (rec);
+  \draw[->] (rec) -- (views);
+  \draw[->] (pm) -- (views);
+  \draw[->] (views) -- (cen);
+  \draw[->] (cen) -- (krr);
+  \draw[->] (krr) -- (hun);
+\end{tikzpicture}
+\caption{Training prompt IDs are available. The unlabelled batch must be grouped from its text. External classifiers are fitted once and reused across folds.}
+\label{fig:pipeline}
+\end{figure}
+\review[Trace one held-out row. Which quantities can change when another answer is added?]{%
+Figure~\ref{fig:pipeline} summarises the method, which is transductive. It constructs features for the training and prediction texts together, then uses only the training labels to fit the ridge classifier. The same passage can receive different scores in a different batch.}
+
+\reviewbreak
+\subsection{Text and style representations}
+\label{sec:features}
+For term $t$ in document $i$, let $f_{it}$ be its count, $d_t$ its document frequency and $N$ the number of documents used to fit the vectoriser. The sublinear term frequency, smoothed inverse document frequency and row normalisation are
+\begin{equation}
+ a_{it}=\begin{cases}
+ (1+\log f_{it})\left(1+\log\frac{1+N}{1+d_t}\right),&f_{it}>0,\\
+ 0,& f_{it}=0,
+ \end{cases}
+ \qquad x_i=\frac{a_i}{\|a_i\|_2}.
+ \label{eq:tfidf}
+\end{equation}
+An empty vector remains zero. Log scaling limits the influence of repetition. Normalisation makes a dot product between nonzero rows a cosine similarity.
+
+The baseline lowercases words and uses unigrams and bigrams present in at least two training documents. The stacker preserves case and punctuation in its word view, and adds character sequences of lengths 1--5 and skeleton sequences of lengths 1--4. The latter two views require at least three documents per term.
+
+The skeleton retains punctuation and words occurring in at least 8\% of the corpus, subject to a two-document minimum. Other tokens become shape tags. For example, a rare lower-case \emph{walking} becomes \texttt{w\_ing}, preserving its suffix while discarding the stem. Frequent content words and capitalisation can still convey subject matter.
+
+The \ResNStyle{} stylometric features describe sentence and clause lengths, vocabulary diversity, punctuation, function words, recurring constructions and opening or closing patterns. Many counts are expressed per hundred words. A single comma has more effect on that rate in a short answer, which motivates limiting extreme values in dense views.
+
+\subsection{External classifiers}
+\label{sec:pool}
+\begin{center}
+\small
+\begin{tabular}{llr}
+\toprule
+Input to stacker & Representation and estimator & Pool rows\\
+\midrule
+Word & Word unigrams and bigrams, linear SVM & \ResPoolRows{}\\
+Lexical & Word plus character 2--5-grams, linear SVM & \ResLexRows{}\\
+Skeleton & Shape and word 1--4-grams, linear SVM & \ResStyleRows{}\\
+Trees & Stylometric features, boosted trees & \ResStyleRows{}\\
+\bottomrule
+\end{tabular}
+\end{center}
+Each model contributes one score per class. The SVMs use balanced class weights and penalty $C_{\rm svm}=0.1$. To limit memory, the lexical model takes up to 3,500 examples per label and the last two models share up to 12,000 per label. Within a label, rows are ranked by decreasing $u^{1/\max(w,10^{-6})}$ for independent uniform draws $u$~\cite{efraimidis2006weighted}. This favours high-weight rows without replacement.
+
+The boosted trees use 200 iterations, a learning rate of 0.1, up to 31 leaves, balanced class weights and an $\ell_2$ penalty of 1. They contribute log probabilities with a small numerical offset. The SVMs contribute margins. The stacker receives scores in a common label order even though the scales differ.
+
+\reviewbreak
+\subsection{Recovering prompts and centring kernels}
+\label{sec:recovery}
+Within the prediction batch, word TF-IDF without English stop words emphasises shared content. Average-linkage clustering merges groups by mean pairwise cosine distance. A top-down traversal accepts a subtree when its size is at most \ResNModels{} and its merge distance is at most 0.9. Otherwise the traversal continues to its children. A leaf is always accepted. Training groups use the supplied identifiers and occupy a separate index range.
+
+For a group $g(i)$ containing row $i$, define $G_{ij}=1/|g(i)|$ for $j\in g(i)$ and zero otherwise. Multiplication by $G$ replaces each feature vector by its group mean. For sparse features $X$ and linear kernel $K=XX^\top$, the notebook computes
+\begin{equation}
+ K^c=((I-G)X)((I-G)X)^\top=(I-G)K(I-G)^\top .
+ \label{eq:centring}
+\end{equation}
+The implementation first obtains $B=K-GK$, then subtracts $(GB^\top)^\top$ from $B$. This avoids constructing a dense, centred document-term matrix.
+
+\review[Derive the residuals for two answers by hand. Which parts of topic could survive?]{%
+If $x_i=q_{g(i)}+s_i$, subtracting the group mean removes the common term $q_{g(i)}$ and leaves $s_i-\bar s_{g(i)}$. A response-specific interpretation of the prompt can survive. A stylistic habit shared by all respondents can disappear.}
+
+Dense views use $(I-G)X$ directly, discard near-constant columns, divide by column standard deviations and clip to $[-6,6]$ before forming a Gram matrix. Each kernel is rescaled to trace $n$, the combined number of rows. The aggregate is
+\begin{equation}
+ K_*=\sum_v \omega_v\,\frac{n K_v^c}{\operatorname{tr}(K_v^c)}.
+\end{equation}
+Each text and style view has unit weight. The external views in the order above receive $(1,1,0.5,0.5)$. Trace scaling equalises total diagonal mass before weighting, though correlated views can still reinforce each other.
+
+\subsection{Kernel ridge and direct scores}
+\label{sec:krr}
+Let $T$ denote the training indices and $U$ the unlabelled batch. Subtract $1/C$ from every entry of the training one-hot matrix to form $\widetilde Y$. Ridge regression solves a linear system for the coefficient matrix $A$~\cite{shawetaylor2004kernel},
+\begin{equation}
+ (K_{*TT}+\lambda I)A=\widetilde Y,\qquad
+ \widehat S=K_{*UT}(K_{*TT}+\lambda I)^{-1}\widetilde Y .
+ \label{eq:ridge}
+\end{equation}
+The code solves for all classes together. The positive diagonal penalty stabilises the solution when views produce similar rows. It is 30 without the pool and 100 with it.
+
+For each external score matrix $P_v$, let $D_v=[(I-G)P_v]_U$. With $z$ standardising all entries of its argument together, the final score is
+\begin{equation}
+ S=z(\widehat S)+0.5\,z\left(\sum_v\omega_v z(D_v)\right).
+ \label{eq:direct}
+\end{equation}
+Without external data only the first term remains.
+
+\reviewbreak
+\subsection{Fallback and joint assignment}
+\label{sec:assignment}
+For a group of fewer than four answers, a small or zero residual can hide useful evidence. The fallback replaces those rows with scores from a second fit using raw text kernels, globally centred dense features and, when available, uncentred external votes. The group still goes through assignment.
+
+For a recovered group $g$ of size $m\leq C$, an injective map $\pi$ selects distinct labels. The optimisation is
+\begin{equation}
+ \pi^\star=\underset{\pi:g\hookrightarrow\{1,\dots,C\}}{\arg\max}
+      \sum_{i\in g} S_{i,\pi(i)} .
+ \label{eq:assignment}
+\end{equation}
+This is the assignment problem associated with Kuhn's Hungarian method~\cite{kuhn1955hungarian}. SciPy's \texttt{linear\_sum\_assignment} uses a modified Jonker--Volgenant algorithm for rectangular costs~\cite{virtanen2020scipy,crouse2016implementing,scipysolver}. It minimises the negative scores. Unused labels are allowed. A singleton takes its highest score.
+
+\review[Construct a small score matrix with two competing maxima. Solve it both ways.]{%
+If two passages prefer the same label, the joint solution can give it to the passage that would lose more by switching to its second choice. A mistaken group merge can force one correct prediction to change even when both individual scores are strong.}
+
+\section{Experimental Protocol}
+\label{sec:protocol}
+Following the evaluation stage of Chollet's workflow~\cite{chollet2021deep}, all comparisons use the same five \texttt{GroupKFold} splits keyed by prompt. No training prompt crosses into its validation fold. An ordinary row split would reveal related answers during training and leave partial groups at validation. The direction of the resulting bias is uncertain.
+
+\textbf{Baseline and assignment control.} A balanced linear SVM with $C_{\rm svm}=1$ fits each fold's training vocabulary and IDF. Row B predicts independently. Row C reuses the exact margins and applies assignment within groups recovered from the validation texts.
+
+\textbf{Competition-only and external systems.} Row D builds the combined kernels without external inputs. Row E adds pool views, a direct vote and the larger ridge penalty. Pool fitting uses the pool's labels once. The ridge fit uses the competition labels of the training fold. Validation prompt IDs enter the split and evaluation only. Joint vocabulary construction and score normalisation use unlabelled validation data.
+
+\review[Explain why a fresh outer split would strengthen the evidence. Which rows isolate one change?]{%
+The primary statistic is mean fold balanced accuracy. The reported spread is the population standard deviation of those fold scores. The folds share training examples, so this spread is descriptive. Pooled out-of-fold predictions give each passage one vote in the error analysis.}
+
+\reviewbreak
+\section{Results}
+\label{sec:results}
+\begin{table}[h]
+\centering\small
+\caption{Balanced accuracy. Reproduced scores are means $\pm$ fold standard deviations. A is an expectation. Historical entries are unverified development notes, excluded from the comparisons.}
+\label{tab:results}
+\begin{tabularx}{\linewidth}{@{}cXr@{}}
+\toprule
+& Configuration & Score\\
+\midrule
+\multicolumn{3}{@{}l}{\textbf{Reproduced in this notebook}}\\
+A & Uniform guessing, analytical & \ResChance{}\\
+B & Word TF-IDF and linear SVM & \ResBMean{} $\pm$ \ResBStd{}\\
+C & B with assignment on recovered groups & \ResCMean{} $\pm$ \ResCStd{}\\
+D & \pcka{} on competition data alone & \ResDMean{} $\pm$ \ResDStd{}\\
+E & \pcka{} with all four external classifiers & \textbf{\ResEMean{}} $\pm$ \ResEStd{}\\
+\midrule
+\multicolumn{3}{@{}l}{\textbf{Development log, not reproduced}}\\
+& Earlier TF-IDF and SVC starter & \ResStarter{}\\
+& Tree-based stacking on SVM scores & \ResTreesLog{}\\
+& Adding extra pool panels to the stacker & \ResPanelsLog{}\\
+& Iterated assignment with a pairwise term & \ResPairwise{}\\
+\bottomrule
+\end{tabularx}
+\end{table}
+Table~\ref{tab:results} separates scores reproduced in the notebook from earlier notes. The earlier starter configuration is distinct from B. The current notebook has no pairwise term. Other reported dead ends include self-training, per-prompt offsets and specialist classifiers for subsets of labels. Those notes lack controlled comparisons here. They cannot establish that these approaches generally fail.
+
+\begin{center}
+\small\ResFoldTable
+\end{center}
+\review[Check the old runs against your log. Recompute each gain from unrounded means.]{%
+Assignment improved B by \ResGainAssign{}. The move from C to D added \ResGainViews{}, combining changes in representation, centring, training and use of the unlabelled batch. The largest step, \ResGainPool{}, came from D to E. E exceeded D in every fold, with E ranging from \ResEMin{} to \ResEMax{}.}
+
+\heading{What the external classifiers contribute}
+\begin{center}
+\small\ResPoolTable
+\end{center}
+These diagnostics score each external classifier directly on all official training passages. Supplying known prompt IDs allows a controlled check of assignment with perfect grouping. The word model has the strongest independent score and also benefits from joint decisions. Its larger training sample prevents a clean comparison of word and character features. The diagnostic uses information unavailable at prediction time and cannot be ranked directly against the validation results.
+
+\reviewbreak
+\section{Discussion and Error Analysis}
+\label{sec:discussion}
+\begin{figure}[h]
+\centering\includegraphics[width=.84\linewidth]{per_model_recall.pdf}
+\caption{Recall by true label, pooling the held-out predictions from each fold. The dotted line gives the expected recall from uniform guessing.}
+\label{fig:recall}
+\end{figure}
+
+Figure~\ref{fig:recall} shows that every candidate gained recall over the baseline, but the gains were uneven. Recall reached \ResBestRecall{} for \texttt{\ResBestModel{}} and fell to \ResWorstRecall{} for \texttt{\ResWorstModel{}}. The hardest label has about as many official examples as the easiest. The external data may have different coverage and quality across labels.
+
+\heading{Does high prompt purity settle the problem?}
+For each recovered cluster, count how many passages belong to its most frequent true prompt. Summing these counts and dividing by the number of passages gives purity. Clustering the entire training set produced \ResNClusters{} groups for \ResNPrompts{} prompts, with purity \ResPurity{}. These are full-corpus diagnostics. Validation reruns clustering separately inside each held-out fold.
+
+\review[Explain why assigning each row to its own cluster gives perfect purity. Suggest a second metric.]{%
+The excess cluster count indicates fragmentation. A split prevents the assignment step from using all the competing answers and can trigger the fallback. A mixed cluster is risky for a different reason. It may contain two answers written by the same model. One way to measure fragmentation would be to count the fraction of true same-prompt pairs that remain together.}
+
+\reviewbreak
+\heading{Which labels trade places?}
+\begin{figure}[h]
+\centering\includegraphics[width=.91\linewidth]{confusion_matrix.pdf}
+\caption{Out-of-fold predictions for E, normalised within each true label. Entries below 0.05 are unlabelled. Off-diagonal entries are directional.}
+\label{fig:confusion}
+\end{figure}
+
+Figure~\ref{fig:confusion} shows where the remaining errors go.
+
+\textbf{Fable and GLM.} Recall for Claude Fable 5, GLM 5.3 and GLM 5.3 Flash is \ResFableRecall{}, \ResWorstRecall{} and \ResGLMFlashRecall{}, respectively. Fable is often mistaken for each GLM label and both are also mistaken for Fable. These errors cross label prefixes. A first-stage classifier that routed every passage to a presumed family could make them impossible to correct later.
+
+\textbf{Gemini Flash.} The 3.6, 3.7 and 3.8 versions reach \ResFlashSix{}, \ResFlashSeven{} and \ResFlashEight{} recall. The large reciprocal errors between 3.7 and 3.8 stand out more than the errors involving 3.6. A shared prefix alone does not predict equal difficulty.
+
+\textbf{GPT-5.6.} Luna reaches \ResLunaRecall{}, compared with \ResSolRecall{} for Sol and \ResTerraRecall{} for Terra. Confusion between Sol and Terra suggests testing whether their errors concentrate on shorter responses. That requires a length-stratified analysis. The matrix alone cannot show that the underlying generators share training data or architecture.
+
+\reviewbreak
+\heading{How much of the target gap is local to these groups?}
+\begin{center}
+\small
+\begin{tabular}{@{}lrr@{}}
+\toprule
+True label group & All errors & Within-group errors\\
+\midrule
+Fable and the two GLM labels & \ResFableErrors{} & \ResFableSwaps{}\\
+Gemini Flash trio & \ResGeminiErrors{} & \ResGeminiSwaps{}\\
+GPT-5.6 trio & \ResGPTErrors{} & \ResGPTSwaps{}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The mean fold score falls \ResGap{} short of the project's \ResGoal{} goal. To test whether concentrating on these trios could close the gap, consider an oracle that corrects every off-diagonal entry inside each trio without changing other predictions. This would repair \ResAllSwaps{} of \ResAllErrors{} errors. Recomputing macro recall from the pooled counts raises it from \ResPooled{} to \ResCorrected{}. This calculation uses true labels and can violate assignment constraints. It measures how much these particular errors cost.
+
+\review[Choose a directed error in the matrix. Explain how to distinguish style overlap from a grouping error.]{%
+Even perfect correction confined to these blocks would leave a gap. A useful next experiment would keep the validation margins fixed and compare independent, recovered-group and true-group assignment. This would help separate the cost of prompt recovery from ambiguity already present in the margins.}
+
+\section{Limitations and Ethics}
+\label{sec:limitations}
+\textbf{Selection bias.} The development notes describe repeated use of the same folds for choices such as view weights and ridge strength. Selecting favourable settings can inflate reported performance~\cite{cawley2010overfitting}. A stronger design would reserve untouched prompts or repeat model selection inside each outer training split.
+
+\textbf{Data provenance.} The pool's documentation describes screening newly added passages with a classifier trained on the \ResNTrain{} official rows~\cite{carrot2026openpool}. Those rows include every validation passage used here, so the pool is not fully independent of the evaluation and row E may be optimistic. Fitting on external labels alone does not remove that dependency. A useful sensitivity test would replace weighted samples with uniform draws at the same per-class sizes. The external dataset is credited under CC BY-SA 4.0~\cite{carrot2026openpool}. The repository excludes the source datasets and generated submission.
+
+\textbf{Deployment.} A batch with missing answers, duplicates or unfamiliar candidates changes the problem. Pairwise similarities require quadratic storage in the number of passages. Large batches can strain memory, while very small ones weaken the group comparison.
+
+\review[Give a concrete misuse case. Verify data permissions and the rules for external data and joint prediction.]{%
+A forced choice can be wrong even if the top margin is large. Using this system as evidence of academic misconduct would risk accusing a writer whose actual source was outside the candidate set. Any provenance audit would require independent records.}
+
+\reviewbreak
+\section{Conclusion}
+\label{sec:conclusion}
+\review[Write your own answer to the research question. Defend one finding and choose the next experiment.]{%
+Joint assignment improved the same linear classifier's score from \ResBMean{} to \ResCMean{} on held-out prompts. This is the clearest evidence that relationships between answers help attribution in this collection. The full system reached \ResEMean{}, with the largest gain accompanying external classifiers and a change in regularisation. The remaining errors extend beyond the most conspicuous label groups. A fresh prompt holdout and a controlled comparison of grouping strategies would make the next estimate more informative.}
+
+\appendix
+\section{AI-use Statement}
+\label{app:ai}
+\review[Check the actual tools and module policy. Record only work you have personally completed.]{%
+The project history records Claude Code assistance with experiments, notebook documentation, an earlier draft and the preparation of this submission copy. OpenAI Codex helped reorganise the experiments, run the notebook, check results, analyse confusion counts, and draft and typeset this report and README. This report contains AI-generated prose and interpretations. The evaluation distinguishes measured outputs from pre-existing development notes.}
+% Before submitting, describe your own design decisions, verification and revisions here.
+
+\section{Reproducibility}
+\label{app:repro}
+The root notebook contains all fitting and analysis code. Python dependencies are locked with \texttt{uv}. The weighted draw and boosted trees use seed zero. Group splits are deterministic. Linear SVMs use library defaults for randomness, so identical floating-point margins are not guaranteed.
+
+\begin{enumerate}
+\item Obtain the competition files and the external pool as described in the README. Record the exact dataset snapshot used.
+\item Run \texttt{uv sync} and execute the notebook from the repository root in a fresh kernel. Confirm that the pool was found and the final row reports its use.
+\item Run \texttt{uv run python scripts/export\_results.py} to generate the tables and numerical macros from \texttt{results/metrics.json}. The historical fields are copied separately from project notes.
+\item From the report directory run \texttt{tectonic main.tex}. The figures are the vector PDFs written by the notebook.
+\end{enumerate}
+
+\review[Compare one fold and one class against the saved notebook. Recheck all conclusions after a rerun.]{%
+The local submission file demonstrates the expected identifier and model columns. Its example predictions provide no evidence about hidden-test performance.}
+
+\clearpage
+\begingroup
+\small
+\bibliographystyle{plain}
+\bibliography{references}
+\endgroup
+\end{document}
