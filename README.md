@@ -39,6 +39,8 @@ The hyperparameters were tuned on these same folds, so the scores are somewhat o
 │   ├── results.tex            [generated] LaTeX macros and tables
 │   ├── figures/               [generated] PDF figures
 │   └── main.pdf               [generated] compiled report
+├── tests/
+│   └── test_report.py         checks the report source, numbers and PDF build
 ├── docs/                      method, reproduction guide, submission checklist
 ├── data/                      not in git: competition data and external pool
 └── pyproject.toml, uv.lock    Python environment

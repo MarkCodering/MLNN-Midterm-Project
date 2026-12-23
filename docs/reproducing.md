@@ -70,6 +70,14 @@ cd report && tectonic main.tex
 
 With TeX Live, use `latexmk -pdf main.tex` instead of `tectonic main.tex`.
 
+Then check the report from the repository root:
+
+```bash
+uv run python -m unittest discover -s tests -v
+```
+
+Tests that need `tectonic` or `pdftotext` are skipped if the tool is missing.
+
 ## Troubleshooting
 
 | Problem | Cause and fix |
