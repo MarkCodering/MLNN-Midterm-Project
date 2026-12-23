@@ -322,7 +322,7 @@ a rectangular linear assignment problem solved exactly in $O(m^3)$ by \texttt{li
 \section{Experiments and Results}
 \label{sec:results}
 
-All experiments run in the notebook \path{starter-notebook-for-name-that-llm-competition.ipynb} on a laptop (8\,GB RAM, no GPU), with scikit-learn~\cite{pedregosa2011scikit} and SciPy~\cite{virtanen2020scipy}. The numbers below are generated from \texttt{results/metrics.json}, written by that run.
+All experiments run in the notebook \path{notebooks/name_that_llm.ipynb} on a laptop (8\,GB RAM, no GPU), with scikit-learn~\cite{pedregosa2011scikit} and SciPy~\cite{virtanen2020scipy}. The numbers below are generated from \texttt{results/metrics.json}, written by that run.
 
 \paragraph{Ablation.} Table~\ref{tab:ablation} adds one idea at a time.
 \begin{itemize}[nosep]
@@ -500,7 +500,7 @@ All modelling decisions were tested by cross-validation that I ran myself. Every
   \item Run (about 31 minutes on an 8\,GB Apple-silicon laptop, then a few seconds for the report):
 \begin{verbatim}
 uv run jupyter nbconvert --to notebook --execute --inplace \
-    starter-notebook-for-name-that-llm-competition.ipynb
+    notebooks/name_that_llm.ipynb
 uv run python scripts/export_results.py
 cd report && tectonic main.tex
 \end{verbatim}

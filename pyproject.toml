@@ -16,12 +16,8 @@ dependencies = [
     "scikit-learn>=1.9.1",
 ]
 
-[project.scripts]
-mlnn-midterm-project = "mlnn_midterm_project:main"
-
-[build-system]
-requires = ["uv_build>=0.13.5,<0.14.0"]
-build-backend = "uv_build"
+[tool.uv]
+package = false  # notebook project: uv manages the environment, there is nothing to install
 
 [dependency-groups]
 dev = [
