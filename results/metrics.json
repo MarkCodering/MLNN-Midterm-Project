@@ -1,0 +1,182 @@
+{
+  "cv": {
+    "A_chance": 0.05555555555555555,
+    "B_tfidf_svm": {
+      "folds": [
+        0.23148148148148145,
+        0.262962962962963,
+        0.26296296296296295,
+        0.2777777777777778,
+        0.27784163473818646
+      ],
+      "mean": 0.2626053639846743,
+      "std": 0.016919207445472068
+    },
+    "C_tfidf_svm_assign": {
+      "folds": [
+        0.32222222222222224,
+        0.30925925925925923,
+        0.3277777777777778,
+        0.35185185185185186,
+        0.279757343550447
+      ],
+      "mean": 0.3181736909323116,
+      "std": 0.02365641752624731
+    },
+    "D_pcka_no_pool": {
+      "folds": [
+        0.43703703703703695,
+        0.4444444444444444,
+        0.5685185185185185,
+        0.525925925925926,
+        0.4745210727969348
+      ],
+      "mean": 0.49008939974457216,
+      "std": 0.05015131347742691
+    },
+    "E_pcka_full": {
+      "folds": [
+        0.6648148148148149,
+        0.711111111111111,
+        0.7222222222222223,
+        0.7537037037037038,
+        0.6839719029374203
+      ],
+      "mean": 0.7071647509578545,
+      "std": 0.03078831145949826,
+      "used_pool": true
+    }
+  },
+  "data": {
+    "chance_balanced_accuracy": 0.05555555555555555,
+    "max_answers_by_one_model_to_one_prompt": 1,
+    "n_models": 18,
+    "n_prompts": 150,
+    "n_test_example_rows": 3,
+    "n_train": 2699,
+    "passages_per_model_max": 150,
+    "passages_per_model_min": 149,
+    "prompts_answered_by_all_models": 149,
+    "words_median": 101.0,
+    "words_p05": 44.0,
+    "words_p95": 224.0
+  },
+  "n_style_features": 294,
+  "per_model_recall": {
+    "baseline": {
+      "claude-fable-5": 0.0537,
+      "claude-opus-4-6": 0.2333,
+      "claude-opus-4-8": 0.1533,
+      "claude-opus-5": 0.5467,
+      "claude-sonnet-5": 0.2133,
+      "gemini-3.1-pro-preview": 0.7,
+      "gemini-3.6-flash": 0.46,
+      "gemini-3.7-flash": 0.2667,
+      "gemini-3.8-flash": 0.2733,
+      "glm-5.3": 0.1467,
+      "glm-5.3-flash": 0.1,
+      "gpt-5.5": 0.18,
+      "gpt-5.6-luna": 0.22,
+      "gpt-5.6-sol": 0.1067,
+      "gpt-5.6-terra": 0.24,
+      "gpt-6-astra": 0.3933,
+      "kimi-k3": 0.2467,
+      "qwen3.8-max": 0.1933
+    },
+    "pcka": {
+      "claude-fable-5": 0.4027,
+      "claude-opus-4-6": 0.8933,
+      "claude-opus-4-8": 0.7133,
+      "claude-opus-5": 0.88,
+      "claude-sonnet-5": 0.7933,
+      "gemini-3.1-pro-preview": 0.94,
+      "gemini-3.6-flash": 0.8533,
+      "gemini-3.7-flash": 0.64,
+      "gemini-3.8-flash": 0.6533,
+      "glm-5.3": 0.36,
+      "glm-5.3-flash": 0.42,
+      "gpt-5.5": 0.74,
+      "gpt-5.6-luna": 0.78,
+      "gpt-5.6-sol": 0.6733,
+      "gpt-5.6-terra": 0.6467,
+      "gpt-6-astra": 0.9067,
+      "kimi-k3": 0.6267,
+      "qwen3.8-max": 0.8067
+    }
+  },
+  "pool_models_alone": {
+    "lex": {
+      "argmax": 0.48822520507084266,
+      "assign_true_prompts": 0.618287347750435
+    },
+    "skel": {
+      "argmax": 0.3967362664678101,
+      "assign_true_prompts": 0.4882724335073329
+    },
+    "trees": {
+      "argmax": 0.38268953517275667,
+      "assign_true_prompts": 0.4456450410141685
+    },
+    "word": {
+      "argmax": 0.5215709669400945,
+      "assign_true_prompts": 0.6586676609495402
+    }
+  },
+  "prompt_recovery": {
+    "n_clusters": 190,
+    "n_prompts": 150,
+    "purity": 0.9974064468321601
+  },
+  "top_confusions": [
+    {
+      "pred": "gemini-3.8-flash",
+      "rate": 0.2667,
+      "true": "gemini-3.7-flash"
+    },
+    {
+      "pred": "glm-5.3",
+      "rate": 0.2467,
+      "true": "glm-5.3-flash"
+    },
+    {
+      "pred": "gemini-3.7-flash",
+      "rate": 0.24,
+      "true": "gemini-3.8-flash"
+    },
+    {
+      "pred": "claude-fable-5",
+      "rate": 0.24,
+      "true": "glm-5.3"
+    },
+    {
+      "pred": "glm-5.3-flash",
+      "rate": 0.2,
+      "true": "glm-5.3"
+    },
+    {
+      "pred": "glm-5.3",
+      "rate": 0.1879,
+      "true": "claude-fable-5"
+    },
+    {
+      "pred": "glm-5.3-flash",
+      "rate": 0.1611,
+      "true": "claude-fable-5"
+    },
+    {
+      "pred": "claude-fable-5",
+      "rate": 0.1467,
+      "true": "glm-5.3-flash"
+    },
+    {
+      "pred": "gpt-5.6-terra",
+      "rate": 0.14,
+      "true": "gpt-5.6-sol"
+    },
+    {
+      "pred": "gpt-5.6-sol",
+      "rate": 0.1333,
+      "true": "gpt-5.6-terra"
+    }
+  ]
+}
