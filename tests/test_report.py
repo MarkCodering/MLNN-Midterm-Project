@@ -52,6 +52,7 @@ class SourceTests(unittest.TestCase):
             (fake / 'report').mkdir()
             shutil.copy(ROOT / 'scripts' / 'export_results.py', fake / 'scripts')
             shutil.copy(ROOT / 'results' / 'metrics.json', fake / 'results')
+            shutil.copy(ROOT / 'README.md', fake)  # the exporter also refreshes the README results block
             subprocess.run([sys.executable, str(fake / 'scripts' / 'export_results.py')],
                            check=True, capture_output=True)
             self.assertEqual(before, (fake / 'report' / 'results.tex').read_text())

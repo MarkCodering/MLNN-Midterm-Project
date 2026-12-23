@@ -1,11 +1,8 @@
 [project]
 name = "mlnn-midterm-project"
 version = "0.1.0"
-description = "Name That LLM: attributing text to 18 LLMs with classical machine learning (UoL CM3015 midterm)"
+description = "Prompt-centred kernel assignment for language model attribution on unseen prompts"
 readme = "README.md"
-authors = [
-    { name = "MarkCodering", email = "mark.chen.sstm@gmail.com" }
-]
 requires-python = ">=3.11"
 dependencies = [
     "fastparquet>=2026.11.0",
