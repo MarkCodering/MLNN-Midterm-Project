@@ -35,6 +35,7 @@ The hyperparameters were tuned on these same folds, so the scores are somewhat o
 │   └── metrics.json           [generated] every score in the report
 ├── report/
 │   ├── main.tex               report source
+│   ├── WRITING_GUIDE.md       what each section needs, style rules, LaTeX recipes
 │   ├── references.bib         bibliography
 │   ├── results.tex            [generated] LaTeX macros and tables
 │   ├── figures/               [generated] PDF figures
@@ -71,6 +72,7 @@ To rebuild only the report, skip the data and the notebook: the generated result
 |---|---|
 | [docs/method.md](docs/method.md) | understand the pipeline and find each step in the notebook |
 | [docs/reproducing.md](docs/reproducing.md) | set up, download the data, run everything, fix common problems |
+| [report/WRITING_GUIDE.md](report/WRITING_GUIDE.md) | finish the report: section checklist, style rules, LaTeX recipes |
 | [docs/submission-checklist.md](docs/submission-checklist.md) | see how AI was used and what is left to do before submitting |
 
 ## Data and licences
