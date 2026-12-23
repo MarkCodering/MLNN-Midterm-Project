@@ -2,9 +2,26 @@
 
 **University of London · Machine learning midterm**
 
-Which language model wrote a passage? This notebook studies what changes when a classifier can compare several answers to the same prompt. It uses classical machine learning throughout. Start with the [annotated report](report/main.pdf), follow the [executed notebook](starter-notebook-for-name-that-llm-competition.ipynb), or check the [recorded metrics](results/metrics.json).
+Which language model wrote a passage? This notebook studies what changes when a classifier can compare several answers to the same prompt. It uses classical machine learning throughout.
+
+| Read | Purpose |
+| --- | --- |
+| [Report](report/main.pdf) and [clean notebook](submission/name-that-llm.ipynb) | Submission copies |
+| [Review copy](report/review.pdf) and [working notebook](starter-notebook-for-name-that-llm-competition.ipynb) | Same content with study prompts and passages to rewrite |
+| [Metrics](results/metrics.json) | Every measured number in the report |
 
 <!-- results:start -->
+**0.707 mean balanced accuracy** across five prompt-grouped folds on 2,699 passages from 18 models. The spread is the standard deviation across folds.
+
+| Row | Method | Mean ± SD |
+| --- | --- | ---: |
+| A | Uniform guessing (expected) | 0.056 |
+| B | Word TF-IDF + linear SVM | 0.263 ± 0.017 |
+| C | Same margins + assignment | 0.318 ± 0.024 |
+| D | PCKA on competition data | 0.490 ± 0.050 |
+| E | PCKA with external classifiers | 0.707 ± 0.031 |
+
+The earlier starter (0.367) and pairwise variant (0.728) are development notes only. Neither was reproduced here.
 <!-- results:end -->
 
 The most direct comparison is B versus C. Both use the same SVM margins. C assigns a distinct model to each answer in a recovered group. D adds several representations and a different classifier. E adds external classifiers, a direct vote and stronger ridge regularisation. The final comparison cannot isolate the contribution of any one change.
@@ -27,13 +44,18 @@ The prediction batch influences vocabulary, normalisation, clustering and assign
 ├── pyproject.toml                 environment and notebook dependencies
 ├── uv.lock
 ├── report/
-│   ├── main.tex                   editable report and review switch
+│   ├── main.tex                   report source, builds the submission PDF
+│   ├── review.tex                 builds the same text with review boxes
 │   ├── references.bib             papers, books, software and datasets
 │   ├── results.tex                generated score macros and tables
 │   ├── figures/                    generated PDF plots
-│   └── main.pdf                   compiled review copy
+│   ├── main.pdf                   submission copy
+│   └── review.pdf                 marked review copy
+├── submission/name-that-llm.ipynb generated notebook without study prompts
 ├── results/metrics.json           observations and separate historical notes
-├── scripts/export_results.py      metrics to LaTeX
+├── scripts/
+│   ├── export_results.py          metrics to LaTeX and README
+│   └── make_submission.py         working notebook to submission copy
 ├── src/mlnn_midterm_project/      unused package placeholder
 └── submission.parquet             generated example predictions, ignored
 ~~~
@@ -57,6 +79,8 @@ kaggle datasets download crtproduction/name-that-llm-open-pool \
   -p data/external/name-that-llm-open-pool --unzip
 ~~~
 
+The recorded run used pool release v22 (478,404 passages, Kaggle version 24). The command above fetches the latest release, which has more rows, so a fresh run may give different scores for row E.
+
 Check for these paths before starting a non-interactive run.
 
 ~~~text
@@ -69,35 +93,36 @@ Keep the top-level data directory real. Recursive discovery under Python 3.11 ca
 
 ### Execute once
 
-Allow about half an hour on an 8 GB laptop, possibly longer if memory is tight. Run one notebook at a time. The lexical classifier is particularly memory-intensive. The timeout below applies to each cell.
+Recorded runs on an 8 GB laptop took from about half an hour to just over two hours, depending on available memory. Run one notebook at a time. The lexical classifier is particularly memory-intensive. The timeout below applies to each cell.
 
 ~~~sh
 uv run --with nbconvert --with ipykernel jupyter nbconvert \
-  --to notebook --execute --inplace --ExecutePreprocessor.timeout=5400 \
+  --to notebook --execute --inplace --ExecutePreprocessor.timeout=10800 \
   starter-notebook-for-name-that-llm-competition.ipynb
 ~~~
 
 The notebook overwrites its saved outputs, metrics, plots and local submission. Without the pool the notebook falls back to competition data. In that case E repeats the no-pool path and the report exporter stops to prevent an incorrect headline. Before sharing an executed notebook, remove local directory prefixes from its first output.
 
-### Build the PDF
+### Build the submission files
 
 Install [Tectonic](https://tectonic-typesetting.github.io/) if needed. On macOS use `brew install tectonic`. The first build may download TeX packages and fonts.
 
 ~~~sh
 uv run python scripts/export_results.py
-(cd report && tectonic main.tex)
+uv run python scripts/make_submission.py
+(cd report && tectonic main.tex && tectonic review.tex)
 ~~~
 
 Edit [main.tex](report/main.tex) and the [bibliography](report/references.bib). The exporter regenerates [results.tex](report/results.tex) from JSON. After any new experiment, check the README summary, data snapshot and interpretations against the new results.
 
 ## AI-assisted, student-authored
 
-Student authorship requires completing the review. Earlier work recorded help from Claude Code with the experiments and initial draft. Codex reorganised notebook execution, documented the method, ran checks, added diagnostics and drafted report and README revisions. The report is a working draft for you to evaluate and rewrite.
+Earlier work recorded help from Claude Code with the experiments and initial draft. Codex reorganised notebook execution, documented the method, ran checks, added diagnostics and drafted report and README revisions. Claude Code then prepared the submission build. The highlighted report passages are AI-drafted until I have rewritten them.
 
-- In the PDF, orange boxes mark draft passages. The margin asks what to explain, check or replace. In LaTeX, `\review[why]{text}` keeps the text when review mode is off.
+- In `report/review.pdf`, orange boxes mark draft passages. The margin asks what to explain, check or replace. In LaTeX, `\review[why]{text}` keeps the text in the submission copy.
 - In the notebook, search for **REVIEW / Your turn** and `# REVIEW:`. Answer the prompts in your own words and compare your interpretation with the figures.
-- Confirm the module, marking rules, anonymity requirements, word limit and AI policy from the current brief. Replace the identity fields as appropriate. Review the sources, verify the development log and revise the AI statement to describe what actually happened.
-- After rewriting, change `\reviewtrue` to `\reviewfalse` near the top of the source and rebuild. Check the resulting PDF for unresolved fields. The switch hides the visual guidance only.
+- Confirm the module, marking rules, anonymity requirements, word limit and AI policy from the current brief. Fill in the identity fields at the top of `report/main.tex`. Empty fields are left out of the PDF. Review the sources, verify the development log and revise the AI statement to describe what actually happened.
+- After rewriting, rebuild with the commands above. The clean copies hide the markers only. They do not show that the review is finished.
 
 ### Learning checklist
 
